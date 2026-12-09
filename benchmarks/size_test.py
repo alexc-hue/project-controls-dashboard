@@ -1,10 +1,11 @@
 """Size test for project-controls-dashboard: run by hand, not part of CI or the test suite.
 
-Builds generated risk and change registers of the given size, and a milestone list a tenth that size at each size, runs `dashboard.py` end to end on it in a fresh
-Python process, and prints the wall time and peak memory. Everything runs in
-a temporary copy of the repo, so assets/ and data/ here are never touched.
-Inputs are generated with fixed seeds: the same size always gives the same
-files.
+At each size, builds generated risk and change registers of that many rows and
+a milestone list a tenth as long, then runs `dashboard.py` end to end on them
+in a fresh Python process and prints the wall time and peak memory. Everything
+runs in a temporary copy of the repo, so assets/ and data/ here are never
+touched. Inputs are generated with fixed seeds: the same size always gives the
+same files.
 
     python benchmarks/size_test.py
     python benchmarks/size_test.py --sizes 100 1000

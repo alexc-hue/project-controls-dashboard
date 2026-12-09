@@ -68,7 +68,7 @@ def test_project_summary_sv_pct_cv_pct_zero_guard():
     assert math.isnan(summary_zero_pv["sv_pct"])
 
     # ac=0.0 too (not just ev), so cpi itself is NaN-guarded rather than a
-    # literal 0 -- avoids a spurious "divide by zero" warning from the
+    # literal 0, which avoids a spurious "divide by zero" warning from the
     # unrelated eac = bac / cpi computation later in the same summary.
     zero_ev = _timeseries(pv=100.0, ev=0.0, ac=0.0)
     summary_zero_ev = project_summary(zero_ev, bac=1000.0)

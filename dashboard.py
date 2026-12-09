@@ -24,7 +24,7 @@ from src.formatting import money
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
-# Edit these to match your own project -- see README ("point this at your
+# Edit these to match your own project: see README ("point this at your
 # own data"). They aren't read from the CSVs: BAC/PROJECT_START/
 # PLANNED_FINISH/STATUS_DATE are this fictional project's assumptions, and
 # swapping in your own CSVs without also updating these will compute a real
@@ -41,7 +41,7 @@ def _forecast_str(forecast_finish) -> str:
 
 def _slip_str(slip_days) -> str:
     """Format a milestone's slip in days, or 'n/a' if the date data was incomplete
-    (slip_days is NaN -- see metrics.load_milestones' "Date Missing" status)."""
+    (slip_days is NaN: see metrics.load_milestones' "Date Missing" status)."""
     return f"{int(slip_days):+d}d" if pd.notna(slip_days) else "n/a"
 
 
@@ -312,7 +312,7 @@ def chart_milestones(milestones) -> None:
         xs = pd.to_datetime([row.planned_date, row.current_date]).to_numpy()
         # .get() with a neutral fallback: a "Date Missing" row (see
         # metrics.load_milestones) has no entry in this 3-color status scale,
-        # since it isn't a severity reading at all -- it's a data-quality gap.
+        # since it isn't a severity reading at all, it's a data-quality gap.
         ax.plot(xs, [i, i], color=colors.get(row.milestone_status, chart_style.INK), linewidth=3,
                 solid_capstyle="round")
         ax.scatter(row.planned_date, i, color=chart_style.INK, marker="|", s=100, zorder=3)
@@ -337,8 +337,7 @@ def _spread_overlapping_points(risks):
     """Nudge risks that share the same (probability, impact) cell so labels don't overlap.
 
     Each risk in a shared cell moves 0.22 along its own angle around the cell
-    centre (j-th of n risks at 2*pi*j/n). Computed in one pass over the rows;
-    math.cos/sin per value keeps the positions exactly as before.
+    centre (j-th of n risks at 2*pi*j/n), computed in one pass over the rows.
     """
     risks = risks.copy()
     risks["plot_probability"] = risks["probability"].astype(float)
