@@ -29,7 +29,7 @@ On most projects, "are we on track?" gets answered from a gut feeling or a stale
 Gantt chart, because pulling together EVM metrics (SPI, CPI, EAC), milestone
 slippage, and a ranked risk view usually means a manual spreadsheet exercise
 redone every reporting cycle. This project automates that exercise: point it at
-three CSVs and it produces the same status report a project controls function
+four CSVs and it produces the same status report a project controls function
 would hand to a steering committee.
 
 ## Approach
@@ -39,8 +39,8 @@ would hand to a steering committee.
   dates), a risk register (probability × impact, mitigation owners and due
   dates), and a change register (cost/schedule impact, approval status).
 - Compute standard EVM metrics (SV, CV, SPI, CPI, EAC, ETC, VAC, TCPI) as of the
-  latest reporting period, plus an SPI-adjusted forecast completion date. The
-  formulas follow the earned value management practice standardized in
+  latest reporting period, plus an SPI-adjusted forecast completion date.
+  These are the standard earned value formulas used in EVM systems built to
   ANSI/EIA-748, not a custom scoring scheme.
 - Classify each milestone as On Track / At Risk / Delayed from its slip in days,
   and flag risks whose mitigation is overdue.
@@ -124,7 +124,7 @@ status.
 ## What I learned
 
 Framing this as "what would I actually hand to a steering committee" rather
-than "what's a cool chart to build" is what kept the scope in check: four
+than "what's a cool chart to build" is what kept the scope in check: five
 charts and one status report cover the questions a sponsor actually asks
 (are we late, are we over budget, what's driving it, what's still open), and
 anything past that would have been decoration rather than signal. The other

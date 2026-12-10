@@ -4,6 +4,18 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-10
+
+Documentation release: README only. No code or output changed.
+
+### Fixed
+
+- The README said the tool reads three CSVs and draws four charts. It reads four (cost/schedule
+  timeseries, milestones, risk register, change register) and draws five.
+- The README said the EVM formulas follow a practice "standardized in ANSI/EIA-748". ANSI/EIA-748
+  sets guidelines for the management system, not the formulas, so the line now says these are the
+  standard earned value formulas used in EVM systems built to it.
+
 ## [1.2.3] - 2026-12-10
 
 Documentation release: comments and docstrings only. The code's behaviour and every output are
@@ -100,6 +112,7 @@ Checks and tests only. The tool's output is unchanged.
 
 First tagged release, marking the state of the repo before this changelog started. Earned value (SPI/CPI, EAC/ETC/VAC, TCPI), an SPI-based forecast finish, milestone tracking and risk register analysis, with charts and a markdown report. Includes the fixes from code review, a pytest suite and CI.
 
+[1.2.4]: https://github.com/alexc-hue/project-controls-dashboard/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/alexc-hue/project-controls-dashboard/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/alexc-hue/project-controls-dashboard/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/alexc-hue/project-controls-dashboard/compare/v1.2.0...v1.2.1
