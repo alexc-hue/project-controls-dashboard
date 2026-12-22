@@ -4,6 +4,37 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-22
+
+The earned value figures are unchanged. What changed is where the S-curve draws them, how milestones
+and risks are listed, and two contradictions in the sample data.
+
+### Fixed
+
+- The S-curve drew the forecast cost marker at the budget ($1,200,000) while its label gave the EAC
+  ($1,393,548). It now sits at the EAC, and is left out when there is no EAC yet. A dashed line marks
+  the budget.
+- The S-curve plotted month-end figures on the 1st of the month, so the forecast finish looked 77 days
+  behind the plan. It is 47 days, and the chart now shows that.
+- Closed risks no longer appear in the top five, where one with a high last score could come first.
+- Figures that can't be computed yet print as "n/a". A NaN VAC used to print "$nan (under budget)".
+- The legends on the milestone chart and risk matrix covered data (Final Handover, R09). Both now sit
+  outside the plot.
+- Sample data: "Electrical Installation Complete" was still in progress with a forecast date before
+  the status date. It is now forecast for 2026-11-03. R01 (switchgear delivery) and R02 (ground
+  conditions) are closed, since the equipment has arrived and the civil works are finished. Open risks
+  go from 8 to 6 and overdue mitigations from 5 to 3.
+
+### Changed
+
+- Finished milestones read "Completed" or "Completed Late" instead of being graded On Track, At Risk
+  or Delayed.
+- A forecast date earlier than the status date is flagged "DATE PASSED".
+- The report says that the milestone log is the forecast and the SPI-adjusted date a cross-check, that
+  EAC, ETC and VAC cover the original scope, and that the schedule impact of changes is a sum of
+  individual estimates.
+- The README lists one data center practice model, since the second is now archived.
+
 ## [1.2.4] - 2026-12-10
 
 Documentation release: README only. No code or output changed.

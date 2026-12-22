@@ -14,6 +14,7 @@ Run:
 import math
 import os
 
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import pandas as pd
@@ -45,6 +46,52 @@ def _slip_str(slip_days) -> str:
     return f"{int(slip_days):+d}d" if pd.notna(slip_days) else "n/a"
 
 
+def _num(value, spec: str) -> str:
+    """Format an index or percentage, or 'n/a' where metrics.project_summary
+    returned NaN because the figure has no meaning yet (nothing earned, say)."""
+    return format(value, spec) if pd.notna(value) else "n/a"
+
+
+def _money(value) -> str:
+    return money(value) if pd.notna(value) else "n/a"
+
+
+def _vac_note(vac) -> str:
+    if pd.isna(vac):
+        return ""
+    return f"({'over' if vac < 0 else 'under'} budget)"
+
+
+def _milestone_label(row) -> str:
+    """Status shown for a milestone. metrics.load_milestones grades every row on
+    slip alone, so a finished milestone would read "At Risk"; a finished one is
+    reported as completed, on time or late."""
+    if row["date_type"] == "Actual" and pd.notna(row["slip_days"]):
+        return "Completed Late" if row["slip_days"] > 0 else "Completed"
+    return row["milestone_status"]
+
+
+def _date_tag(row) -> str:
+    """'actual' or 'forecast', with a flag on a forecast that is already behind
+    the status date: the milestone is unfinished, so its date needs updating."""
+    if row["date_type"] == "Actual":
+        return "actual"
+    stale = pd.notna(row["current_date"]) and row["current_date"] < pd.Timestamp(STATUS_DATE)
+    return "forecast, DATE PASSED" if stale else "forecast"
+
+
+FORECAST_NOTE = ("The milestone log is the forecast. The SPI-adjusted date is a cross-check: "
+                 "it assumes the pace to date continues.")
+IMPACT_NOTE = "Days are the sum of each change's own estimate, not a time impact analysis."
+TOP_RISKS = 5
+
+
+def _top_open_risks(risks):
+    """The highest-exposure risks that are still open. A closed risk keeps its
+    last score in the register but is no longer something to act on."""
+    return risks[risks["status"] != "Closed"].head(TOP_RISKS)
+
+
 def _escape_md_cell(value) -> str:
     """Escape/normalize a free-text value so it can't corrupt a markdown table.
 
@@ -62,22 +109,22 @@ def print_summary(summary: dict, forecast_finish) -> None:
     print("=" * 60)
     print(f"PROJECT STATUS REPORT, as of {summary['status_period']}")
     print("=" * 60)
-    print(f"Percent complete (earned):  {summary['percent_complete']:.1f}%")
+    print(f"Percent complete (earned):  {_num(summary['percent_complete'], '.1f')}%")
     print()
-    print(f"Planned Value (PV):         {money(summary['pv'])}")
-    print(f"Earned Value (EV):          {money(summary['ev'])}")
-    print(f"Actual Cost (AC):           {money(summary['ac'])}")
+    print(f"Planned Value (PV):         {_money(summary['pv'])}")
+    print(f"Earned Value (EV):          {_money(summary['ev'])}")
+    print(f"Actual Cost (AC):           {_money(summary['ac'])}")
     print()
-    print(f"Schedule Variance (SV):     {money(summary['sv'])}  ({summary['sv_pct']:+.1f}%)")
-    print(f"Cost Variance (CV):         {money(summary['cv'])}  ({summary['cv_pct']:+.1f}%)")
-    print(f"SPI (schedule performance): {summary['spi']:.2f}")
-    print(f"CPI (cost performance):     {summary['cpi']:.2f}")
+    print(f"Schedule Variance (SV):     {_money(summary['sv'])}  ({_num(summary['sv_pct'], '+.1f')}%)")
+    print(f"Cost Variance (CV):         {_money(summary['cv'])}  ({_num(summary['cv_pct'], '+.1f')}%)")
+    print(f"SPI (schedule performance): {_num(summary['spi'], '.2f')}")
+    print(f"CPI (cost performance):     {_num(summary['cpi'], '.2f')}")
     print()
-    print(f"Estimate at Completion (EAC):  {money(summary['eac'])}")
-    print(f"Estimate to Complete (ETC):    {money(summary['etc'])}")
-    print(f"Variance at Completion (VAC):  {money(summary['vac'])}  "
-          f"({'over' if summary['vac'] < 0 else 'under'} budget)")
-    print(f"To-Complete Perf. Index (TCPI): {summary['tcpi']:.2f}")
+    print("Original scope, before approved changes:")
+    print(f"Estimate at Completion (EAC):  {_money(summary['eac'])}")
+    print(f"Estimate to Complete (ETC):    {_money(summary['etc'])}")
+    print(f"Variance at Completion (VAC):  {_money(summary['vac'])}  {_vac_note(summary['vac'])}".rstrip())
+    print(f"To-Complete Perf. Index (TCPI): {_num(summary['tcpi'], '.2f')}")
     print()
     print(f"Forecast completion (SPI-adjusted): {_forecast_str(forecast_finish)} "
           f"(planned: {PLANNED_FINISH})")
@@ -89,18 +136,19 @@ def print_milestones(milestones) -> None:
     print("MILESTONES")
     print("-" * 60)
     for _, row in milestones.iterrows():
-        tag = "actual" if row["date_type"] == "Actual" else "forecast"
-        print(f"[{row['milestone_status']:>8}] {row['milestone']:<34} "
-              f"planned {row['planned_date'].date()}  {tag} {row['current_date'].date()} "
+        print(f"[{_milestone_label(row):>14}] {row['milestone']:<34} "
+              f"planned {row['planned_date'].date()}  {_date_tag(row)} {row['current_date'].date()} "
               f"({_slip_str(row['slip_days'])})")
+    print()
+    print(FORECAST_NOTE)
 
 
 def print_risks(risks) -> None:
     print()
     print("-" * 60)
-    print("TOP RISKS BY EXPOSURE (probability x impact)")
+    print("TOP OPEN RISKS BY EXPOSURE (probability x impact)")
     print("-" * 60)
-    for _, row in risks.head(5).iterrows():
+    for _, row in _top_open_risks(risks).iterrows():
         overdue_flag = "  [MITIGATION OVERDUE]" if row["overdue"] else ""
         print(f"{row['risk_id']}  exposure={row['exposure']:>2}  "
               f"({row['category']})  {row['description']}{overdue_flag}")
@@ -127,6 +175,7 @@ def print_changes(changes, change_summary: dict) -> None:
     print(f"Pending: {change_summary['pending_count']} change(s), "
           f"{money(change_summary['pending_cost_exposure'])} exposure, "
           f"{change_summary['pending_schedule_exposure_days']:+d} days exposure")
+    print(IMPACT_NOTE)
 
 
 # Per-item charts show at most this many changes or risk labels. Past a few
@@ -178,24 +227,24 @@ def write_report_markdown(summary: dict, forecast_finish, milestones, risks, cha
     lines = [
         f"# Project Status Report, as of {summary['status_period']}",
         "",
-        f"**Percent complete (earned):** {summary['percent_complete']:.1f}%",
+        f"**Percent complete (earned):** {_num(summary['percent_complete'], '.1f')}%",
         "",
         "## Earned Value",
         "",
         "| Metric | Value |",
         "|---|---|",
-        f"| Planned Value (PV) | {money(summary['pv'])} |",
-        f"| Earned Value (EV) | {money(summary['ev'])} |",
-        f"| Actual Cost (AC) | {money(summary['ac'])} |",
-        f"| Schedule Variance (SV) | {money(summary['sv'])} ({summary['sv_pct']:+.1f}%) |",
-        f"| Cost Variance (CV) | {money(summary['cv'])} ({summary['cv_pct']:+.1f}%) |",
-        f"| SPI | {summary['spi']:.2f} |",
-        f"| CPI | {summary['cpi']:.2f} |",
-        f"| Estimate at Completion (EAC) | {money(summary['eac'])} |",
-        f"| Estimate to Complete (ETC) | {money(summary['etc'])} |",
-        f"| Variance at Completion (VAC) | {money(summary['vac'])} "
-        f"({'over' if summary['vac'] < 0 else 'under'} budget) |",
-        f"| To-Complete Performance Index (TCPI) | {summary['tcpi']:.2f} |",
+        f"| Planned Value (PV) | {_money(summary['pv'])} |",
+        f"| Earned Value (EV) | {_money(summary['ev'])} |",
+        f"| Actual Cost (AC) | {_money(summary['ac'])} |",
+        f"| Schedule Variance (SV) | {_money(summary['sv'])} ({_num(summary['sv_pct'], '+.1f')}%) |",
+        f"| Cost Variance (CV) | {_money(summary['cv'])} ({_num(summary['cv_pct'], '+.1f')}%) |",
+        f"| SPI | {_num(summary['spi'], '.2f')} |",
+        f"| CPI | {_num(summary['cpi'], '.2f')} |",
+        f"| Estimate at Completion (EAC), original scope | {_money(summary['eac'])} |",
+        f"| Estimate to Complete (ETC), original scope | {_money(summary['etc'])} |",
+        f"| Variance at Completion (VAC), original scope | {_money(summary['vac'])} "
+        f"{_vac_note(summary['vac'])} |",
+        f"| To-Complete Performance Index (TCPI) | {_num(summary['tcpi'], '.2f')} |",
         "",
         f"**Forecast completion (SPI-adjusted):** {_forecast_str(forecast_finish)} "
         f"(planned: {PLANNED_FINISH})",
@@ -206,16 +255,16 @@ def write_report_markdown(summary: dict, forecast_finish, milestones, risks, cha
         "|---|---|---|---|---|",
     ]
     for _, row in milestones.iterrows():
-        tag = "actual" if row["date_type"] == "Actual" else "forecast"
         lines.append(
-            f"| {row['milestone_status']} | {_escape_md_cell(row['milestone'])} | {row['planned_date'].date()} "
-            f"| {row['current_date'].date()} ({tag}) | {_slip_str(row['slip_days'])} |"
+            f"| {_milestone_label(row)} | {_escape_md_cell(row['milestone'])} | {row['planned_date'].date()} "
+            f"| {row['current_date'].date()} ({_date_tag(row)}) | {_slip_str(row['slip_days'])} |"
         )
+    lines += ["", FORECAST_NOTE]
 
-    lines += ["", "## Top Risks by Exposure (probability x impact)", "",
+    lines += ["", "## Top Open Risks by Exposure (probability x impact)", "",
               "| Risk | Category | Exposure | Description | Overdue |",
               "|---|---|---|---|---|"]
-    for _, row in risks.head(5).iterrows():
+    for _, row in _top_open_risks(risks).iterrows():
         overdue_flag = "Yes" if row["overdue"] else ""
         lines.append(
             f"| {row['risk_id']} | {_escape_md_cell(row['category'])} | {row['exposure']} "
@@ -244,27 +293,40 @@ def write_report_markdown(summary: dict, forecast_finish, milestones, risks, cha
         f"{money(change_summary['pending_cost_exposure'])} exposure, "
         f"{change_summary['pending_schedule_exposure_days']:+d} days exposure",
         "",
+        IMPACT_NOTE,
+        "",
     ]
 
     with open(os.path.join(ASSETS_DIR, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
 
+def _period_ends(ts) -> pd.Series:
+    """Month-end dates for a timeseries. load_timeseries parses "2026-10" as
+    1 October, but the figures are cumulative to the end of the month, so that
+    is where they belong on an axis shared with a forecast date."""
+    return ts["period_label"] + pd.offsets.MonthEnd(0)
+
+
 def chart_s_curve(ts, summary, forecast_finish) -> None:
     fig, ax = plt.subplots(figsize=(9, 5.5))
-    ax.plot(ts["period_label"].to_numpy(), ts["planned_value_cum"].to_numpy(),
+    ax.axhline(BAC, color=chart_style.BASELINE, linestyle="--", linewidth=1,
+               label=f"Budget at completion (BAC {money(BAC)})")
+    ax.plot(_period_ends(ts).to_numpy(), ts["planned_value_cum"].to_numpy(),
             label="Planned Value (PV)", color=chart_style.SERIES_1, linewidth=2)
     actuals = metrics.actuals_only(ts)
-    ax.plot(actuals["period_label"].to_numpy(), actuals["earned_value_cum"].to_numpy(),
+    ax.plot(_period_ends(actuals).to_numpy(), actuals["earned_value_cum"].to_numpy(),
             label="Earned Value (EV)", color=chart_style.SERIES_2, linewidth=2, marker="o", markersize=4)
-    ax.plot(actuals["period_label"].to_numpy(), actuals["actual_cost_cum"].to_numpy(),
+    ax.plot(_period_ends(actuals).to_numpy(), actuals["actual_cost_cum"].to_numpy(),
             label="Actual Cost (AC)", color=chart_style.SERIES_3, linewidth=2, marker="o", markersize=4)
-    if forecast_finish is not None:
-        ax.scatter([forecast_finish], [BAC], color=chart_style.SERIES_3, marker="x", s=80,
-                   label=f"Forecast completion cost (EAC {money(summary['eac'])})", zorder=5)
+    if forecast_finish is not None and pd.notna(summary["eac"]):
+        ax.scatter([forecast_finish], [summary["eac"]], color=chart_style.SERIES_3, marker="x", s=80,
+                   label=f"Forecast cost at completion (EAC {money(summary['eac'])})", zorder=5)
     ax.set_title("Cost & Schedule Performance (S-Curve)")
     ax.set_ylabel("Cumulative value ($)")
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x/1000:.0f}k"))
+    ax.xaxis.set_major_locator(mdates.MonthLocator(bymonthday=-1, interval=2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b %Y"))
     ax.legend(loc="upper left", fontsize=8)
     ax.grid(color=chart_style.GRID, linewidth=0.6)
     chart_style.apply_chrome(fig, ax)
@@ -305,15 +367,19 @@ def _charted_milestones(milestones):
 def chart_milestones(milestones) -> None:
     total = len(milestones)
     milestones = _charted_milestones(milestones)
-    colors = {"On Track": chart_style.STATUS_GOOD, "At Risk": chart_style.STATUS_WARNING,
+    # On Track / At Risk / Delayed grade unfinished work, so they take the status
+    # scale. A completed milestone isn't graded and gets its own two colors.
+    colors = {"Completed": chart_style.SERIES_1, "Completed Late": chart_style.BASELINE,
+              "On Track": chart_style.STATUS_GOOD, "At Risk": chart_style.STATUS_WARNING,
               "Delayed": chart_style.STATUS_CRITICAL}
+    labels = [_milestone_label(row) for _, row in milestones.iterrows()]
     fig, ax = plt.subplots(figsize=(9, 5))
-    for i, row in enumerate(milestones.itertuples()):
+    for i, (row, label) in enumerate(zip(milestones.itertuples(), labels)):
         xs = pd.to_datetime([row.planned_date, row.current_date]).to_numpy()
         # .get() with a neutral fallback: a "Date Missing" row (see
-        # metrics.load_milestones) has no entry in this 3-color status scale,
-        # since it isn't a severity reading at all, it's a data-quality gap.
-        ax.plot(xs, [i, i], color=colors.get(row.milestone_status, chart_style.INK), linewidth=3,
+        # metrics.load_milestones) has no entry in this status scale, since it
+        # isn't a severity reading at all, it's a data-quality gap.
+        ax.plot(xs, [i, i], color=colors.get(label, chart_style.INK), linewidth=3,
                 solid_capstyle="round")
         ax.scatter(row.planned_date, i, color=chart_style.INK, marker="|", s=100, zorder=3)
     ax.set_yticks(range(len(milestones)))
@@ -323,8 +389,8 @@ def chart_milestones(milestones) -> None:
     if len(milestones) < total:
         title += f" ({len(milestones)} most slipped of {total})"
     ax.set_title(title)
-    handles = [plt.Line2D([0], [0], color=c, linewidth=3, label=s) for s, c in colors.items()]
-    ax.legend(handles=handles, loc="lower right", fontsize=8)
+    handles = [plt.Line2D([0], [0], color=c, linewidth=3, label=s) for s, c in colors.items() if s in labels]
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8)
     ax.grid(color=chart_style.GRID, linewidth=0.6, axis="x")
     chart_style.apply_chrome(fig, ax)
     fig.autofmt_xdate()
@@ -387,7 +453,11 @@ def chart_risk_matrix(risks) -> None:
     if len(labelled) < len(risks):
         title += f" (labels: {len(labelled)} highest exposure of {len(risks)})"
     ax.set_title(title)
-    ax.legend(loc="upper left", fontsize=8)
+    # Plain markers: the bubbles' own sizes would spill out of the legend box.
+    handles = [plt.Line2D([0], [0], marker="o", linestyle="none", color=points.get_facecolor()[0],
+                          label=points.get_label())
+               for points in ax.collections if len(points.get_offsets())]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3, fontsize=8)
     ax.grid(color=chart_style.GRID, linewidth=0.6)
     chart_style.apply_chrome(fig, ax)
     fig.tight_layout()

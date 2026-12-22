@@ -1,6 +1,6 @@
 risk_id,description,category,probability,impact,status,mitigation_owner,mitigation_due_date
-R01,Long-lead switchgear delivery delay,Procurement,4,5,Open,Procurement Lead,2026-07-01
-R02,Site geotechnical conditions differ from survey,Design,3,4,Mitigating,Site Engineer,2026-08-15
+R01,Long-lead switchgear delivery delay,Procurement,4,5,Closed,Procurement Lead,2026-07-01
+R02,Site geotechnical conditions differ from survey,Design,3,4,Closed,Site Engineer,2026-08-15
 R03,Subcontractor labor shortage during peak civil works,Construction,3,3,Closed,Site Manager,2026-06-01
 R04,Utility interconnection approval delay,Regulatory,2,5,Open,Project Manager,2026-11-01
 R05,Currency fluctuation on imported equipment,Commercial,2,3,Open,Procurement Lead,2026-12-01
